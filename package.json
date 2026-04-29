@@ -1,0 +1,42 @@
+{
+  "name": "skillforge",
+  "version": "1.0.0",
+  "description": "MCP server marketplace and registry with one-click install, version management, auto-discovery from GitHub, and community ratings.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuleinist/skillforge.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "marketplace",
+    "ai-agents",
+    "npm"
+  ],
+  "author": "fuleinist",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/fuleinist/skillforge/issues"
+  },
+  "homepage": "https://github.com/fuleinist/skillforge#readme",
+  "dependencies": {
+    "next": "^14.0.0",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "tailwindcss": "^3.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/react": "^18.0.0",
+    "@types/react-dom": "^18.0.0",
+    "autoprefixer": "^10.5.0",
+    "postcss": "^8.5.12",
+    "typescript": "^5.0.0"
+  }
+}
