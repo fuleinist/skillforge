@@ -20,11 +20,19 @@ export default function SubmitPage() {
     }
 
     // Validate GitHub URL format
-    const githubRegex = /^https:\/\/github\.com\/[\w-]+\/[\w.-]+(\/.*)?$/
+    const githubRegex = /^https:\/\/github\.com\/[\w-]+\/[\w.-]+(\/.+)?$/
     if (!githubRegex.test(githubUrl)) {
       showToast('Please enter a valid GitHub repository URL', 'error')
       return
     }
+
+    // Parse owner/repo from URL
+    const match = githubUrl.match(/github\.com\/([\w-]+)\/([\w.-]+)/)
+    if (!match) {
+      showToast('Please enter a valid GitHub repository URL', 'error')
+      return
+    }
+    const [, owner, repo] = match
 
     // Check for duplicates
     const normalizedUrl = githubUrl.replace(/\/$/, '')
@@ -38,12 +46,31 @@ export default function SubmitPage() {
 
     setLoading(true)
 
-    // Simulate API call to fetch GitHub metadata
+    // Fetch real GitHub metadata
     try {
-      await new Promise(resolve => setTimeout(resolve, 1500))
+      const res = await fetch(`/api/discover?owner=${owner}&repo=${repo}`)
+      if (!res.ok) throw new Error('Failed to fetch repo data')
+      const repoData = await res.json()
+
+      // Submit the server
+      await fetch('/api/servers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          githubUrl: `https://github.com/${owner}/${repo}`,
+          owner,
+          repo,
+          name: repoData.name,
+          description: repoData.description,
+          npmPackage: repoData.npmPackage,
+          readme: repoData.readme,
+        }),
+      })
+
       setSubmitted(true)
       showToast('Your server is under review!', 'success')
-    } catch {
+    } catch (err) {
+      console.error(err)
       showToast('Failed to submit. Please try again.', 'error')
     } finally {
       setLoading(false)
