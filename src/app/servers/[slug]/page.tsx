@@ -4,12 +4,15 @@ import { useState, useMemo } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { SEED_SERVERS } from '@/lib/data'
+import { StarRating, CategoryBadge } from '@/lib/components'
 import InstallButton from '@/components/InstallButton'
 import ToastContainer from '@/components/Toast'
 
 interface ServerPageProps {
   params: { slug: string }
 }
+
+// StarRating and CategoryBadge are now imported from @/lib/components
 
 function StarRating({ rating }: { rating: number }) {
   return (
@@ -88,7 +91,7 @@ export default function ServerPage({ params }: ServerPageProps) {
             <div className="mb-8">
               <div className="flex items-center gap-3 mb-4">
                 <span className="text-3xl">⚡</span>
-                <CategoryBadge category={server.category} />
+                <CategoryBadge category={server.category} size="lg" />
               </div>
               <h1 className="font-mono text-2xl font-bold text-text-primary mb-3">
                 {server.name}
@@ -166,7 +169,7 @@ export default function ServerPage({ params }: ServerPageProps) {
                   </div>
                   <div className="bg-background rounded-lg p-4">
                     <p className="text-sm text-text-secondary mb-1">Rating</p>
-                    <StarRating rating={server.rating} />
+                    <StarRating rating={server.rating} size="lg" />
                   </div>
                 </div>
               )}
