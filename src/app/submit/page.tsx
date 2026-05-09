@@ -9,7 +9,48 @@ import { SEED_SERVERS } from '@/lib/data'
 export default function SubmitPage() {
   const [githubUrl, setGithubUrl] = useState('')
   const [loading, setLoading] = useState(false)
+  const [previewLoading, setPreviewLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [preview, setPreview] = useState<{
+    name: string
+    description: string
+    stars: number
+    npmPackage: string
+  } | null>(null)
+  const [previewError, setPreviewError] = useState('')
+  const [debounceTimer, setDebounceTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
+
+  const fetchPreview = async (owner: string, repo: string) => {
+    setPreviewLoading(true)
+    setPreviewError('')
+    setPreview(null)
+    try {
+      const res = await fetch(`/api/discover?owner=${owner}&repo=${repo}`)
+      if (!res.ok) {
+        setPreviewError('Could not fetch repository — check the URL')
+        return
+      }
+      const data = await res.json()
+      setPreview({ name: data.name, description: data.description, stars: data.stars, npmPackage: data.npmPackage })
+    } catch {
+      setPreviewError('Failed to fetch preview')
+    } finally {
+      setPreviewLoading(false)
+    }
+  }
+
+  const handleUrlChange = (value: string) => {
+    setGithubUrl(value)
+    setPreview(null)
+    setPreviewError('')
+    if (debounceTimer) clearTimeout(debounceTimer)
+    if (!value.trim()) return
+    const match = value.match(/github\.com\/([\w-]+)\/([\w.-]+)/)
+    if (!match) return
+    const [, owner, repo] = match
+    const timer = setTimeout(() => fetchPreview(owner, repo), 600)
+    setDebounceTimer(timer)
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -19,14 +60,12 @@ export default function SubmitPage() {
       return
     }
 
-    // Validate GitHub URL format
     const githubRegex = /^https:\/\/github\.com\/[\w-]+\/[\w.-]+(\/.+)?$/
     if (!githubRegex.test(githubUrl)) {
       showToast('Please enter a valid GitHub repository URL', 'error')
       return
     }
 
-    // Parse owner/repo from URL
     const match = githubUrl.match(/github\.com\/([\w-]+)\/([\w.-]+)/)
     if (!match) {
       showToast('Please enter a valid GitHub repository URL', 'error')
@@ -34,7 +73,6 @@ export default function SubmitPage() {
     }
     const [, owner, repo] = match
 
-    // Check for duplicates
     const normalizedUrl = githubUrl.replace(/\/$/, '')
     const isDuplicate = SEED_SERVERS.some(
       s => s.githubUrl.replace(/\/$/, '') === normalizedUrl
@@ -139,7 +177,7 @@ export default function SubmitPage() {
               type="url"
               id="github-url"
               value={githubUrl}
-              onChange={e => setGithubUrl(e.target.value)}
+              onChange={e => handleUrlChange(e.target.value)}
               placeholder="https://github.com/username/repository"
               className="
                 w-full px-4 py-3 rounded-lg
@@ -151,6 +189,36 @@ export default function SubmitPage() {
             <p className="mt-2 text-xs text-text-secondary">
               Paste the full GitHub URL of your MCP server repository
             </p>
+
+            {/* Live Preview Card */}
+            {previewLoading && (
+              <div className="mt-4 p-4 rounded-xl border border-border bg-surface flex items-center gap-3">
+                <svg className="w-4 h-4 animate-spin text-primary" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                <span className="text-sm text-text-secondary">Fetching preview...</span>
+              </div>
+            )}
+            {preview && !previewLoading && (
+              <div className="mt-4 p-4 rounded-xl border border-border bg-surface">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-mono font-semibold text-text-primary">{preview.name}</p>
+                    <p className="text-sm text-text-secondary mt-1 line-clamp-2">{preview.description || 'No description'}</p>
+                    {preview.npmPackage && (
+                      <p className="text-xs font-mono text-text-secondary mt-1">📦 {preview.npmPackage}</p>
+                    )}
+                  </div>
+                  <span className="flex-shrink-0 text-sm text-text-secondary">⭐ {preview.stars}</span>
+                </div>
+              </div>
+            )}
+            {previewError && (
+              <div className="mt-4 p-4 rounded-xl border border-red-500/30 bg-red-500/10">
+                <p className="text-sm text-red-400">{previewError}</p>
+              </div>
+            )}
           </div>
 
           <div className="bg-surface rounded-xl border border-border p-6">
