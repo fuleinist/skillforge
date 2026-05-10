@@ -1,56 +1,56 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { showToast } from '@/components/Toast'
 import ToastContainer from '@/components/Toast'
 import { SEED_SERVERS } from '@/lib/data'
 
+interface PreviewData {
+  owner: string
+  repo: string
+  name: string
+  description: string
+  stars: number
+  npmPackage: string | null
+  readme: string | null
+  logo: string | null
+}
+
 export default function SubmitPage() {
   const [githubUrl, setGithubUrl] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [preview, setPreview] = useState<PreviewData | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
-  const [preview, setPreview] = useState<{
-    name: string
-    description: string
-    stars: number
-    npmPackage: string
-  } | null>(null)
-  const [previewError, setPreviewError] = useState('')
-  const [debounceTimer, setDebounceTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const fetchPreview = async (owner: string, repo: string) => {
+  const fetchPreview = async (url: string) => {
+    const githubRegex = /^https:\/\/github\.com\/[\w-]+\/[\w.-]+(\/.+)?$/
+    if (!githubRegex.test(url)) {
+      setPreview(null)
+      return
+    }
+
+    const match = url.match(/github\.com\/([\w-]+)\/([\w.-]+)/)
+    if (!match) { setPreview(null); return }
+    const [, owner, repo] = match
+
     setPreviewLoading(true)
-    setPreviewError('')
-    setPreview(null)
     try {
       const res = await fetch(`/api/discover?owner=${owner}&repo=${repo}`)
-      if (!res.ok) {
-        setPreviewError('Could not fetch repository — check the URL')
-        return
-      }
+      if (!res.ok) { setPreview(null); return }
       const data = await res.json()
-      setPreview({ name: data.name, description: data.description, stars: data.stars, npmPackage: data.npmPackage })
+      setPreview({ owner, repo, ...data })
     } catch {
-      setPreviewError('Failed to fetch preview')
+      setPreview(null)
     } finally {
       setPreviewLoading(false)
     }
   }
-
-  const handleUrlChange = (value: string) => {
-    setGithubUrl(value)
-    setPreview(null)
-    setPreviewError('')
-    if (debounceTimer) clearTimeout(debounceTimer)
-    if (!value.trim()) return
-    const match = value.match(/github\.com\/([\w-]+)\/([\w.-]+)/)
-    if (!match) return
-    const [, owner, repo] = match
-    const timer = setTimeout(() => fetchPreview(owner, repo), 600)
-    setDebounceTimer(timer)
-  }
+  const [githubUrl, setGithubUrl] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -60,12 +60,14 @@ export default function SubmitPage() {
       return
     }
 
+    // Validate GitHub URL format
     const githubRegex = /^https:\/\/github\.com\/[\w-]+\/[\w.-]+(\/.+)?$/
     if (!githubRegex.test(githubUrl)) {
       showToast('Please enter a valid GitHub repository URL', 'error')
       return
     }
 
+    // Parse owner/repo from URL
     const match = githubUrl.match(/github\.com\/([\w-]+)\/([\w.-]+)/)
     if (!match) {
       showToast('Please enter a valid GitHub repository URL', 'error')
@@ -73,6 +75,7 @@ export default function SubmitPage() {
     }
     const [, owner, repo] = match
 
+    // Check for duplicates
     const normalizedUrl = githubUrl.replace(/\/$/, '')
     const isDuplicate = SEED_SERVERS.some(
       s => s.githubUrl.replace(/\/$/, '') === normalizedUrl
@@ -177,7 +180,11 @@ export default function SubmitPage() {
               type="url"
               id="github-url"
               value={githubUrl}
-              onChange={e => handleUrlChange(e.target.value)}
+              onChange={e => {
+                setGithubUrl(e.target.value)
+                if (debounceTimer.current) clearTimeout(debounceTimer.current)
+                debounceTimer.current = setTimeout(() => fetchPreview(e.target.value), 600)
+              }}
               placeholder="https://github.com/username/repository"
               className="
                 w-full px-4 py-3 rounded-lg
@@ -189,37 +196,38 @@ export default function SubmitPage() {
             <p className="mt-2 text-xs text-text-secondary">
               Paste the full GitHub URL of your MCP server repository
             </p>
+          </div>
 
-            {/* Live Preview Card */}
-            {previewLoading && (
-              <div className="mt-4 p-4 rounded-xl border border-border bg-surface flex items-center gap-3">
-                <svg className="w-4 h-4 animate-spin text-primary" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                <span className="text-sm text-text-secondary">Fetching preview...</span>
-              </div>
-            )}
-            {preview && !previewLoading && (
-              <div className="mt-4 p-4 rounded-xl border border-border bg-surface">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-mono font-semibold text-text-primary">{preview.name}</p>
-                    <p className="text-sm text-text-secondary mt-1 line-clamp-2">{preview.description || 'No description'}</p>
-                    {preview.npmPackage && (
-                      <p className="text-xs font-mono text-text-secondary mt-1">📦 {preview.npmPackage}</p>
-                    )}
-                  </div>
-                  <span className="flex-shrink-0 text-sm text-text-secondary">⭐ {preview.stars}</span>
+
+          {previewLoading && (
+            <div className="h-24 rounded-lg border-2 border-dashed border-border bg-surface animate-pulse flex items-center justify-center">
+              <span className="text-text-secondary text-sm">Fetching preview...</span>
+            </div>
+          )}
+
+          {preview && !previewLoading && (
+            <div className="rounded-xl border-2 border-border bg-surface overflow-hidden">
+              <div className="px-6 py-5 flex items-start gap-4">
+                {preview.logo ? (
+                  <img src={preview.logo} alt={preview.name} className="w-14 h-14 rounded-xl bg-background flex-shrink-0" />
+                ) : (
+                  <div className="w-14 h-14 rounded-xl bg-background flex items-center justify-center text-2xl flex-shrink-0">⚡</div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="font-mono font-semibold text-text-primary truncate">{preview.name || repo}</div>
+                  <div className="text-sm text-text-secondary truncate mt-0.5">{preview.owner}/{preview.repo}</div>
+                  {preview.description && (
+                    <p className="text-sm text-text-secondary mt-2 line-clamp-2">{preview.description}</p>
+                  )}
+                  {preview.npmPackage && (
+                    <div className="mt-2 font-mono text-xs bg-background px-2 py-1 rounded text-primary">
+                      npm: {preview.npmPackage}
+                    </div>
+                  )}
                 </div>
               </div>
-            )}
-            {previewError && (
-              <div className="mt-4 p-4 rounded-xl border border-red-500/30 bg-red-500/10">
-                <p className="text-sm text-red-400">{previewError}</p>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="bg-surface rounded-xl border border-border p-6">
             <h3 className="font-mono font-semibold text-text-primary mb-4">What happens next?</h3>
