@@ -1,12 +1,53 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { showToast } from '@/components/Toast'
 import ToastContainer from '@/components/Toast'
 import { SEED_SERVERS } from '@/lib/data'
 
+interface PreviewData {
+  owner: string
+  repo: string
+  name: string
+  description: string
+  stars: number
+  npmPackage: string | null
+  readme: string | null
+  logo: string | null
+}
+
 export default function SubmitPage() {
+  const [githubUrl, setGithubUrl] = useState('')
+  const [preview, setPreview] = useState<PreviewData | null>(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const fetchPreview = async (url: string) => {
+    const githubRegex = /^https:\/\/github\.com\/[\w-]+\/[\w.-]+(\/.+)?$/
+    if (!githubRegex.test(url)) {
+      setPreview(null)
+      return
+    }
+
+    const match = url.match(/github\.com\/([\w-]+)\/([\w.-]+)/)
+    if (!match) { setPreview(null); return }
+    const [, owner, repo] = match
+
+    setPreviewLoading(true)
+    try {
+      const res = await fetch(`/api/discover?owner=${owner}&repo=${repo}`)
+      if (!res.ok) { setPreview(null); return }
+      const data = await res.json()
+      setPreview({ owner, repo, ...data })
+    } catch {
+      setPreview(null)
+    } finally {
+      setPreviewLoading(false)
+    }
+  }
   const [githubUrl, setGithubUrl] = useState('')
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -139,7 +180,11 @@ export default function SubmitPage() {
               type="url"
               id="github-url"
               value={githubUrl}
-              onChange={e => setGithubUrl(e.target.value)}
+              onChange={e => {
+                setGithubUrl(e.target.value)
+                if (debounceTimer.current) clearTimeout(debounceTimer.current)
+                debounceTimer.current = setTimeout(() => fetchPreview(e.target.value), 600)
+              }}
               placeholder="https://github.com/username/repository"
               className="
                 w-full px-4 py-3 rounded-lg
@@ -152,6 +197,37 @@ export default function SubmitPage() {
               Paste the full GitHub URL of your MCP server repository
             </p>
           </div>
+
+
+          {previewLoading && (
+            <div className="h-24 rounded-lg border-2 border-dashed border-border bg-surface animate-pulse flex items-center justify-center">
+              <span className="text-text-secondary text-sm">Fetching preview...</span>
+            </div>
+          )}
+
+          {preview && !previewLoading && (
+            <div className="rounded-xl border-2 border-border bg-surface overflow-hidden">
+              <div className="px-6 py-5 flex items-start gap-4">
+                {preview.logo ? (
+                  <img src={preview.logo} alt={preview.name} className="w-14 h-14 rounded-xl bg-background flex-shrink-0" />
+                ) : (
+                  <div className="w-14 h-14 rounded-xl bg-background flex items-center justify-center text-2xl flex-shrink-0">⚡</div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="font-mono font-semibold text-text-primary truncate">{preview.name || repo}</div>
+                  <div className="text-sm text-text-secondary truncate mt-0.5">{preview.owner}/{preview.repo}</div>
+                  {preview.description && (
+                    <p className="text-sm text-text-secondary mt-2 line-clamp-2">{preview.description}</p>
+                  )}
+                  {preview.npmPackage && (
+                    <div className="mt-2 font-mono text-xs bg-background px-2 py-1 rounded text-primary">
+                      npm: {preview.npmPackage}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="bg-surface rounded-xl border border-border p-6">
             <h3 className="font-mono font-semibold text-text-primary mb-4">What happens next?</h3>
