@@ -4,7 +4,6 @@ import { useState, useRef } from 'react'
 import Link from 'next/link'
 import { showToast } from '@/components/Toast'
 import ToastContainer from '@/components/Toast'
-import { SEED_SERVERS } from '@/lib/data'
 
 interface PreviewData {
   owner: string
@@ -25,6 +24,11 @@ export default function SubmitPage() {
   const [submitted, setSubmitted] = useState(false)
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const parseOwnerRepo = (url: string): [string, string] | null => {
+    const match = url.match(/github\.com\/([\w-]+)\/([\w.-]+)/)
+    return match ? [match[1], match[2]] : null
+  }
+
   const fetchPreview = async (url: string) => {
     const githubRegex = /^https:\/\/github\.com\/[\w-]+\/[\w.-]+(\/.+)?$/
     if (!githubRegex.test(url)) {
@@ -32,25 +36,37 @@ export default function SubmitPage() {
       return
     }
 
-    const match = url.match(/github\.com\/([\w-]+)\/([\w.-]+)/)
-    if (!match) { setPreview(null); return }
-    const [, owner, repo] = match
+    const parsed = parseOwnerRepo(url)
+    if (!parsed) {
+      setPreview(null)
+      return
+    }
+    const [owner, repo] = parsed
 
     setPreviewLoading(true)
     try {
       const res = await fetch(`/api/discover?owner=${owner}&repo=${repo}`)
-      if (!res.ok) { setPreview(null); return }
+      if (!res.ok) {
+        setPreview(null)
+        return
+      }
       const data = await res.json()
-      setPreview({ owner, repo, ...data })
+      setPreview({
+        owner,
+        repo,
+        name: data.name,
+        description: data.description ?? '',
+        stars: data.stars ?? 0,
+        npmPackage: data.npmPackage ?? null,
+        readme: data.readme ?? null,
+        logo: `https://github.com/${owner}.png`,
+      })
     } catch {
       setPreview(null)
     } finally {
       setPreviewLoading(false)
     }
   }
-  const [githubUrl, setGithubUrl] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -60,59 +76,75 @@ export default function SubmitPage() {
       return
     }
 
-    // Validate GitHub URL format
     const githubRegex = /^https:\/\/github\.com\/[\w-]+\/[\w.-]+(\/.+)?$/
     if (!githubRegex.test(githubUrl)) {
       showToast('Please enter a valid GitHub repository URL', 'error')
       return
     }
 
-    // Parse owner/repo from URL
-    const match = githubUrl.match(/github\.com\/([\w-]+)\/([\w.-]+)/)
-    if (!match) {
+    const parsed = parseOwnerRepo(githubUrl)
+    if (!parsed) {
       showToast('Please enter a valid GitHub repository URL', 'error')
       return
     }
-    const [, owner, repo] = match
-
-    // Check for duplicates
-    const normalizedUrl = githubUrl.replace(/\/$/, '')
-    const isDuplicate = SEED_SERVERS.some(
-      s => s.githubUrl.replace(/\/$/, '') === normalizedUrl
-    )
-    if (isDuplicate) {
-      showToast('This server is already in our registry.', 'error')
-      return
-    }
+    const [owner, repo] = parsed
 
     setLoading(true)
 
-    // Fetch real GitHub metadata
     try {
-      const res = await fetch(`/api/discover?owner=${owner}&repo=${repo}`)
-      if (!res.ok) throw new Error('Failed to fetch repo data')
-      const repoData = await res.json()
+      // Use live preview data if available, otherwise fetch metadata on submit
+      let meta = preview
+      if (!meta || meta.repo !== repo || meta.owner !== owner) {
+        try {
+          const res = await fetch(`/api/discover?owner=${owner}&repo=${repo}`)
+          if (res.ok) {
+            const data = await res.json()
+            meta = {
+              owner,
+              repo,
+              name: data.name,
+              description: data.description ?? '',
+              stars: data.stars ?? 0,
+              npmPackage: data.npmPackage ?? null,
+              readme: data.readme ?? null,
+              logo: null,
+            }
+          }
+        } catch {
+          // fall through — server-side POST handles missing metadata
+        }
+      }
 
-      // Submit the server
-      await fetch('/api/servers', {
+      const res = await fetch('/api/servers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           githubUrl: `https://github.com/${owner}/${repo}`,
           owner,
           repo,
-          name: repoData.name,
-          description: repoData.description,
-          npmPackage: repoData.npmPackage,
-          readme: repoData.readme,
+          name: meta?.name,
+          description: meta?.description,
+          npmPackage: meta?.npmPackage ?? '',
+          readme: meta?.readme ?? '',
+          stars: meta?.stars,
         }),
       })
 
+      const data = await res.json()
+
+      if (res.status === 409) {
+        showToast('This server is already in our registry.', 'error')
+        return
+      }
+      if (!res.ok) {
+        showToast(data.error ?? 'Failed to submit. Please try again.', 'error')
+        return
+      }
+
       setSubmitted(true)
       showToast('Your server is under review!', 'success')
-    } catch (err) {
-      console.error(err)
-      showToast('Failed to submit. Please try again.', 'error')
+    } catch {
+      showToast('Connection failed. Check your internet and try again.', 'error')
     } finally {
       setLoading(false)
     }
@@ -198,7 +230,6 @@ export default function SubmitPage() {
             </p>
           </div>
 
-
           {previewLoading && (
             <div className="h-24 rounded-lg border-2 border-dashed border-border bg-surface animate-pulse flex items-center justify-center">
               <span className="text-text-secondary text-sm">Fetching preview...</span>
@@ -209,12 +240,13 @@ export default function SubmitPage() {
             <div className="rounded-xl border-2 border-border bg-surface overflow-hidden">
               <div className="px-6 py-5 flex items-start gap-4">
                 {preview.logo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={preview.logo} alt={preview.name} className="w-14 h-14 rounded-xl bg-background flex-shrink-0" />
                 ) : (
                   <div className="w-14 h-14 rounded-xl bg-background flex items-center justify-center text-2xl flex-shrink-0">⚡</div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="font-mono font-semibold text-text-primary truncate">{preview.name || repo}</div>
+                  <div className="font-mono font-semibold text-text-primary truncate">{preview.name || preview.repo}</div>
                   <div className="text-sm text-text-secondary truncate mt-0.5">{preview.owner}/{preview.repo}</div>
                   {preview.description && (
                     <p className="text-sm text-text-secondary mt-2 line-clamp-2">{preview.description}</p>
