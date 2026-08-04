@@ -1,7 +1,8 @@
-'use client'
-
 import { NextResponse } from 'next/server'
 import { Octokit } from '@octokit/rest'
+
+// Route hits live GitHub API — never statically prerender
+export const dynamic = 'force-dynamic'
 
 const octokit = new Octokit()
 
