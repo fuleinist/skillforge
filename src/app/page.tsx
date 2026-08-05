@@ -1,26 +1,36 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import SearchBar from '@/components/SearchBar'
 import CategoryChips from '@/components/CategoryChips'
 import SortDropdown from '@/components/SortDropdown'
 import ServerCard, { ServerCardSkeleton } from '@/components/ServerCard'
 import ToastContainer from '@/components/Toast'
-import { SEED_SERVERS, Category } from '@/lib/data'
+import { Server, Category } from '@/lib/data'
 
 export default function HomePage() {
+  const [servers, setServers] = useState<Server[]>([])
+  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<Category>('All')
   const [sort, setSort] = useState('trending')
-  const [loading] = useState(false)
+
+  // Load registry (seeds + community submissions) from the API
+  useEffect(() => {
+    fetch('/api/servers')
+      .then(r => r.json())
+      .then(data => setServers(data.servers ?? []))
+      .catch(() => setServers([]))
+      .finally(() => setLoading(false))
+  }, [])
 
   const filteredServers = useMemo(() => {
-    let servers = [...SEED_SERVERS]
+    let list = [...servers]
 
     // Filter by search
     if (search.trim()) {
       const query = search.toLowerCase()
-      servers = servers.filter(
+      list = list.filter(
         s =>
           s.name.toLowerCase().includes(query) ||
           s.description.toLowerCase().includes(query)
@@ -29,27 +39,27 @@ export default function HomePage() {
 
     // Filter by category
     if (category !== 'All') {
-      servers = servers.filter(s => s.category === category)
+      list = list.filter(s => s.category === category)
     }
 
     // Sort
     switch (sort) {
       case 'recent':
-        servers.sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime())
+        list.sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime())
         break
       case 'installed':
-        servers.sort((a, b) => b.installCount - a.installCount)
+        list.sort((a, b) => b.installCount - a.installCount)
         break
       case 'rated':
-        servers.sort((a, b) => b.rating - a.rating)
+        list.sort((a, b) => b.rating - a.rating)
         break
       case 'trending':
       default:
-        servers.sort((a, b) => b.stars - a.stars)
+        list.sort((a, b) => b.stars - a.stars)
     }
 
-    return servers
-  }, [search, category, sort])
+    return list
+  }, [servers, search, category, sort])
 
   return (
     <main className="min-h-screen">
