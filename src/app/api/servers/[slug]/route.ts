@@ -2,11 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServer } from '@/lib/store'
 
 export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ slug: string }> }
+  req: NextRequest,
+  { params }: { params: { slug: string } }
 ) {
-  const { slug } = await params
-  const server = await getServer(slug)
+  const server = await getServer(params.slug)
   if (!server) {
     return NextResponse.json({ error: 'Server not found' }, { status: 404 })
   }

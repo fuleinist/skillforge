@@ -1,9 +1,8 @@
 'use client'
 
-import { useState, useMemo } from 'react'
-import { notFound } from 'next/navigation'
+import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
-import { SEED_SERVERS } from '@/lib/data'
+import { Server } from '@/lib/data'
 import { StarRating, CategoryBadge } from '@/lib/components'
 import InstallButton from '@/components/InstallButton'
 import ToastContainer from '@/components/Toast'
@@ -13,12 +12,37 @@ interface ServerPageProps {
 }
 
 export default function ServerPage({ params }: ServerPageProps) {
+  const [server, setServer] = useState<Server | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [notFound, setNotFound] = useState(false)
   const [activeTab, setActiveTab] = useState<'readme' | 'versions' | 'stats'>('readme')
 
-  const server = useMemo(() => SEED_SERVERS.find(s => s.slug === params.slug), [params.slug])
+  useEffect(() => {
+    fetch(`/api/servers/${params.slug}`)
+      .then(r => {
+        if (r.status === 404) { setNotFound(true); return null }
+        return r.json()
+      })
+      .then(data => setServer(data?.server ?? null))
+      .catch(() => setNotFound(true))
+      .finally(() => setLoading(false))
+  }, [params.slug])
 
-  if (!server) {
-    notFound()
+  if (loading) {
+    return (
+      <main className="min-h-screen flex items-center justify-center">
+        <div className="animate-pulse text-text-secondary">Loading...</div>
+      </main>
+    )
+  }
+
+  if (notFound || !server) {
+    return (
+      <main className="min-h-screen flex flex-col items-center justify-center gap-4">
+        <h1 className="text-2xl font-bold text-text-primary">Server not found</h1>
+        <Link href="/" className="text-primary hover:underline">← Back to marketplace</Link>
+      </main>
+    )
   }
 
   const tabs = [
@@ -107,7 +131,7 @@ export default function ServerPage({ params }: ServerPageProps) {
               {activeTab === 'versions' && (
                 <div className="space-y-4">
                   <h2 className="text-xl font-semibold text-text-primary mb-4">Version History</h2>
-                  {server.versions.map((version, i) => (
+                  {server.versions.length > 0 ? server.versions.map((version, i) => (
                     <div key={i} className="border border-border rounded-lg p-4">
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-mono font-semibold text-primary">v{version.version}</span>
@@ -115,7 +139,9 @@ export default function ServerPage({ params }: ServerPageProps) {
                       </div>
                       <p className="text-sm text-text-secondary">{version.changelog}</p>
                     </div>
-                  ))}
+                  )) : (
+                    <p className="text-text-secondary">No version history available.</p>
+                  )}
                 </div>
               )}
 
@@ -149,9 +175,9 @@ export default function ServerPage({ params }: ServerPageProps) {
                 <h3 className="font-mono font-semibold text-text-primary mb-4">Install</h3>
                 <div className="mb-4">
                   <p className="text-xs text-text-secondary mb-1">npm package</p>
-                  <code className="text-sm font-mono text-primary">{server.npmPackage}</code>
+                  <code className="text-sm font-mono text-primary">{server.npmPackage || `@skillforge/${server.slug}`}</code>
                 </div>
-                <InstallButton packageName={server.slug} />
+                <InstallButton packageName={server.npmPackage || server.slug} />
               </div>
 
               {/* Metadata Card */}
@@ -172,7 +198,7 @@ export default function ServerPage({ params }: ServerPageProps) {
                   </div>
                   <div className="flex justify-between">
                     <dt className="text-text-secondary">Latest Version</dt>
-                    <dd className="text-primary font-mono">{server.versions[0]?.version}</dd>
+                    <dd className="text-primary font-mono">{server.versions[0]?.version || '—'}</dd>
                   </div>
                 </dl>
               </div>
