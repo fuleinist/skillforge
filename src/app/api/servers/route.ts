@@ -91,6 +91,7 @@ export async function POST(req: NextRequest) {
     rating: 0,
     readme: body.readme || 'README pending review.',
     versions: [],
+    reviews: [],
     submittedBy: body.owner ?? 'anonymous',
     submittedAt: now,
     approvedAt: '', // empty = pending approval (v1: manual approval)

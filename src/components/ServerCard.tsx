@@ -39,17 +39,17 @@ export default function ServerCard({ server }: ServerCardProps) {
 
 export function ServerCardSkeleton() {
   return (
-    <div className="p-5 bg-surface rounded-xl border border-border">
+    <div className="p-5 bg-surface rounded-xl border border-border animate-pulse">
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded skeleton" />
-          <div className="w-16 h-5 rounded skeleton" />
+          <div className="w-6 h-6 rounded bg-skeleton" />
+          <div className="w-16 h-5 rounded bg-skeleton" />
         </div>
-        <div className="w-16 h-4 rounded skeleton" />
+        <div className="w-16 h-4 rounded bg-skeleton" />
       </div>
-      <div className="w-3/4 h-5 rounded skeleton mb-2" />
-      <div className="w-full h-4 rounded skeleton mb-4" />
-      <div className="w-full h-4 rounded skeleton" />
+      <div className="w-3/4 h-5 rounded bg-skeleton mb-2" />
+      <div className="w-full h-4 rounded bg-skeleton mb-4" />
+      <div className="w-full h-4 rounded bg-skeleton" />
     </div>
   )
 }

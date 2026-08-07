@@ -1,3 +1,11 @@
+export interface Review {
+  id: string
+  author: string
+  rating: number
+  comment: string
+  date: string
+}
+
 export interface Server {
   id: string
   slug: string
@@ -11,6 +19,7 @@ export interface Server {
   rating: number
   readme: string
   versions: Version[]
+  reviews: Review[]
   submittedBy: string
   submittedAt: string
   approvedAt: string
@@ -45,6 +54,11 @@ export const SEED_SERVERS: Server[] = [
     submittedBy: 'modelcontextprotocol',
     submittedAt: '2026-03-01',
     approvedAt: '2026-03-01',
+    reviews: [
+      { id: 'r1', author: 'devops42', rating: 5, comment: 'Essential for any MCP setup. Works flawlessly with our Claude Desktop config.', date: '2026-04-15' },
+      { id: 'r2', author: 'sarah-codes', rating: 4, comment: 'Great server, would love recursive directory search in the next release.', date: '2026-04-10' },
+      { id: 'r3', author: 'ai-builder', rating: 5, comment: 'Saved us hours of work. The permission system is well-designed.', date: '2026-03-28' },
+    ],
   },
   {
     id: '2',
@@ -64,6 +78,10 @@ export const SEED_SERVERS: Server[] = [
     submittedBy: 'modelcontextprotocol',
     submittedAt: '2026-03-01',
     approvedAt: '2026-03-01',
+    reviews: [
+      { id: 'r4', author: 'gh-maintainer', rating: 5, comment: 'Best GitHub MCP server out there. PR review comments support is excellent.', date: '2026-04-20' },
+      { id: 'r5', author: 'code-reviewer', rating: 4, comment: 'Solid integration. Sometimes rate-limited on large repos.', date: '2026-04-12' },
+    ],
   },
   {
     id: '3',
@@ -83,6 +101,9 @@ export const SEED_SERVERS: Server[] = [
     submittedBy: 'modelcontextprotocol',
     submittedAt: '2026-03-01',
     approvedAt: '2026-03-01',
+    reviews: [
+      { id: 'r6', author: 'search-guru', rating: 5, comment: 'Privacy-focused search that actually works. Replaces our Brave API setup.', date: '2026-04-18' },
+    ],
   },
   {
     id: '4',
@@ -102,6 +123,9 @@ export const SEED_SERVERS: Server[] = [
     submittedBy: 'modelcontextprotocol',
     submittedAt: '2026-03-05',
     approvedAt: '2026-03-05',
+    reviews: [
+      { id: 'r7', author: 'slack-dev', rating: 4, comment: 'Thread support is great. Wish it had more webhook events.', date: '2026-04-22' },
+    ],
   },
   {
     id: '5',
@@ -121,6 +145,10 @@ export const SEED_SERVERS: Server[] = [
     submittedBy: 'modelcontextprotocol',
     submittedAt: '2026-03-10',
     approvedAt: '2026-03-10',
+    reviews: [
+      { id: 'r8', author: 'db-admin', rating: 5, comment: 'Transaction support is a game changer for our workflows.', date: '2026-04-25' },
+      { id: 'r9', author: 'sql-ninja', rating: 5, comment: 'Prepared statements done right. No injection worries.', date: '2026-04-18' },
+    ],
   },
   {
     id: '6',
@@ -140,6 +168,9 @@ export const SEED_SERVERS: Server[] = [
     submittedBy: 'modelcontextprotocol',
     submittedAt: '2026-03-01',
     approvedAt: '2026-03-01',
+    reviews: [
+      { id: 'r10', author: 'fullstack-dev', rating: 4, comment: 'One server for everything. Convenient but a bit heavy.', date: '2026-04-28' },
+    ],
   },
   {
     id: '7',
@@ -159,6 +190,9 @@ export const SEED_SERVERS: Server[] = [
     submittedBy: 'modelcontextprotocol',
     submittedAt: '2026-03-15',
     approvedAt: '2026-03-15',
+    reviews: [
+      { id: 'r11', author: 'memory-researcher', rating: 4, comment: 'Cross-session memory works well. Search could be faster.', date: '2026-04-30' },
+    ],
   },
   {
     id: '8',
@@ -178,6 +212,9 @@ export const SEED_SERVERS: Server[] = [
     submittedBy: 'modelcontextprotocol',
     submittedAt: '2026-04-01',
     approvedAt: '2026-04-01',
+    reviews: [
+      { id: 'r12', author: 'sentry-fan', rating: 4, comment: 'Error tracking integration is solid. Performance monitoring needs work.', date: '2026-05-02' },
+    ],
   },
   {
     id: '9',
@@ -197,6 +234,9 @@ export const SEED_SERVERS: Server[] = [
     submittedBy: 'modelcontextprotocol',
     submittedAt: '2026-03-20',
     approvedAt: '2026-03-20',
+    reviews: [
+      { id: 'r13', author: 'fetch-pro', rating: 5, comment: 'Streaming support is excellent. Perfect for large API responses.', date: '2026-05-05' },
+    ],
   },
   {
     id: '10',
@@ -216,5 +256,8 @@ export const SEED_SERVERS: Server[] = [
     submittedBy: 'modelcontextprotocol',
     submittedAt: '2026-04-10',
     approvedAt: '2026-04-10',
+    reviews: [
+      { id: 'r14', author: 'aws-architect', rating: 4, comment: 'Bedrock KB integration works. Would love multi-language support.', date: '2026-05-08' },
+    ],
   },
 ]

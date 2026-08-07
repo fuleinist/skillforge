@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { Server } from '@/lib/data'
 import { StarRating, CategoryBadge } from '@/lib/components'
 import InstallButton from '@/components/InstallButton'
+import InstallGuide from '@/components/InstallGuide'
+import ReviewsTab from '@/components/ReviewsTab'
 import ToastContainer from '@/components/Toast'
 
 interface ServerPageProps {
@@ -15,7 +17,7 @@ export default function ServerPage({ params }: ServerPageProps) {
   const [server, setServer] = useState<Server | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
-  const [activeTab, setActiveTab] = useState<'readme' | 'versions' | 'stats'>('readme')
+  const [activeTab, setActiveTab] = useState<'readme' | 'versions' | 'stats' | 'reviews'>('readme')
 
   useEffect(() => {
     fetch(`/api/servers/${params.slug}`)
@@ -49,7 +51,13 @@ export default function ServerPage({ params }: ServerPageProps) {
     { id: 'readme', label: 'README' },
     { id: 'versions', label: 'Versions' },
     { id: 'stats', label: 'Stats' },
+    { id: 'reviews', label: 'Reviews' },
   ]
+
+  const reviews = server.reviews ?? []
+  const averageRating = reviews.length > 0
+    ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+    : server.rating
 
   return (
     <main className="min-h-screen">
@@ -160,9 +168,17 @@ export default function ServerPage({ params }: ServerPageProps) {
                   </div>
                   <div className="bg-background rounded-lg p-4">
                     <p className="text-sm text-text-secondary mb-1">Rating</p>
-                    <StarRating rating={server.rating} size="lg" />
+                    <StarRating rating={averageRating} size="lg" />
                   </div>
                 </div>
+              )}
+
+              {activeTab === 'reviews' && (
+                <ReviewsTab
+                  reviews={reviews}
+                  averageRating={averageRating}
+                  totalReviews={reviews.length}
+                />
               )}
             </div>
           </div>
@@ -177,7 +193,10 @@ export default function ServerPage({ params }: ServerPageProps) {
                   <p className="text-xs text-text-secondary mb-1">npm package</p>
                   <code className="text-sm font-mono text-primary">{server.npmPackage || `@skillforge/${server.slug}`}</code>
                 </div>
-                <InstallButton packageName={server.npmPackage || server.slug} />
+                <InstallGuide packageName={server.npmPackage || `@skillforge/${server.slug}`} slug={server.slug} />
+                <div className="mt-3">
+                  <InstallButton packageName={server.npmPackage || server.slug} />
+                </div>
               </div>
 
               {/* Metadata Card */}
