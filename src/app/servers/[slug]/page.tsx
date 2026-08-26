@@ -6,6 +6,7 @@ import { Server } from '@/lib/data'
 import { StarRating, CategoryBadge } from '@/lib/components'
 import InstallButton from '@/components/InstallButton'
 import InstallGuide from '@/components/InstallGuide'
+import Markdown from '@/components/Markdown'
 import ReviewsTab from '@/components/ReviewsTab'
 import ToastContainer from '@/components/Toast'
 
@@ -125,13 +126,12 @@ export default function ServerPage({ params }: ServerPageProps) {
             {/* Tab Content */}
             <div className="bg-surface rounded-xl border border-border p-6">
               {activeTab === 'readme' && (
-                <div className="prose prose-invert max-w-none">
-                  <h2 className="text-xl font-semibold text-text-primary mb-4">About</h2>
-                  <p className="text-text-secondary leading-relaxed">{server.readme}</p>
-                  
-                  <h3 className="text-lg font-semibold text-text-primary mt-6 mb-3">Quick Start</h3>
+                <div className="max-w-none">
+                  <Markdown content={server.readme} />
+
+                  <h3 className="text-lg font-semibold text-text-primary mt-6 mb-3 font-mono">Quick Start</h3>
                   <div className="bg-background rounded-lg p-4 font-mono text-sm">
-                    <code className="text-primary">npx @skillforge/{server.slug}</code>
+                    <code className="text-primary">npx {server.npmPackage || `@skillforge/${server.slug}`}</code>
                   </div>
                 </div>
               )}
