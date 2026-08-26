@@ -7,6 +7,7 @@ import { StarRating, CategoryBadge } from '@/lib/components'
 import InstallButton from '@/components/InstallButton'
 import InstallGuide from '@/components/InstallGuide'
 import Markdown from '@/components/Markdown'
+import Sparkline, { pseudoTrend } from '@/components/Sparkline'
 import ReviewsTab from '@/components/ReviewsTab'
 import ToastContainer from '@/components/Toast'
 
@@ -167,8 +168,15 @@ export default function ServerPage({ params }: ServerPageProps) {
                     </div>
                   </div>
                   <div className="bg-background rounded-lg p-4">
+                    <p className="text-sm text-text-secondary mb-2">Weekly installs (simulated)</p>
+                    <Sparkline data={pseudoTrend(server.installCount)} />
+                  </div>
+                  <div className="bg-background rounded-lg p-4">
                     <p className="text-sm text-text-secondary mb-1">Rating</p>
                     <StarRating rating={averageRating} size="lg" />
+                    <p className="text-xs text-text-secondary mt-2">
+                      {averageRating.toFixed(1)} / 5 · {reviews.length > 0 ? `${reviews.length} review${reviews.length === 1 ? '' : 's'}` : 'aggregated rating'}
+                    </p>
                   </div>
                 </div>
               )}
